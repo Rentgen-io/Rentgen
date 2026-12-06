@@ -95,3 +95,7 @@ Full install + usage guide: [docs/CLI.md](./docs/CLI.md).
 > Boring bugs cost the most.
 
 Rentgen exists because the most expensive API bugs are the ones nobody thinks to test.
+
+## Further reading
+
+Automation Before Automation starts with understanding API behavior before deciding what to automate. [The Power of Ten for API Testing](https://www.amazon.com/dp/B0GX3BFHXJ) by Liudas Jankauskas presents ten practical rules covering input validation, authorization, failure handling, and HTTP protocol behavior.
