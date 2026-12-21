@@ -18,7 +18,7 @@ export const loadHistory = () => window.electronAPI.loadHistory();
 export const saveHistory = (entries: HistoryEntry[]) => window.electronAPI.saveHistory(entries);
 
 export const loadMappings = (): Promise<MappingsState> => window.electronAPI.loadMappings();
-export const saveMappings = (mappings: MappingsState): void => window.electronAPI.saveMappings(mappings);
+export const saveMappings = (mappings: MappingsState) => window.electronAPI.saveMappings(mappings);
 
 export const loadSettings = (): Promise<SettingsState> => window.electronAPI.loadSettings();
 export const saveSettings = (settings: SettingsState): void => window.electronAPI.saveSettings(settings);

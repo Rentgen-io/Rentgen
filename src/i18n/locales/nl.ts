@@ -1,4 +1,16 @@
 const nl = {
+  mcp: {
+    agent: 'Agent',
+    localClients: 'Verbind een desktop- of CLI-agent op deze computer.',
+    fileSetup: 'Voeg de configuratie aan dit bestand toe en herstart je agent.',
+    desktopSetup: 'Installeer Node.js, voeg de configuratie aan dit bestand toe en herstart Claude Desktop. Gebruikt de mcp-remote-brug.',
+    httpSetup: 'Gebruik Streamable HTTP en een Authorization-header met Bearer <token>.',
+    enable: 'Lokale MCP-server inschakelen',
+    description: 'Als Rentgen open is, kunnen agents antwoorden lezen, collecties wijzigen en verzoeken met je inloggegevens versturen. De gekopieerde configuratie bevat een geheim token. Schakel uit om toegang in te trekken.',
+    token: 'token',
+    error: 'MCP niet beschikbaar. Controleer de poort en probeer opnieuw.',
+  },
+
   // Common
   common: {
     send: 'Verzenden',

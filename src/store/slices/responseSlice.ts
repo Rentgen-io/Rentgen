@@ -16,6 +16,10 @@ export const responseSlice = createSlice({
     clearResponse: (state) => {
       state.httpResponse = null;
     },
+    // Opening a saved result must not replay its old dynamic variable extractions.
+    restoreResponse: (state, action: PayloadAction<HttpResponse>) => {
+      state.httpResponse = action.payload;
+    },
     setResponse: (state, action: PayloadAction<HttpResponse>) => {
       state.httpResponse = action.payload;
     },

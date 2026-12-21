@@ -12,6 +12,7 @@ import { selectHistoryEnabled, selectHistoryRetention, selectHistorySize } from 
 import { modalsActions } from 'src/store/slices/modalsSlice';
 import { settingsActions } from 'src/store/slices/settingsSlice';
 import SettingsHeader from '../SettingsHeader';
+import McpSettings from './McpSettings';
 
 export function GeneralSettings() {
   const dispatch = useAppDispatch();
@@ -103,6 +104,7 @@ export function GeneralSettings() {
           </div>
         </div>
       </div>
+      <McpSettings />
       <div className="flex flex-col gap-4">
         <SettingsHeader>
           <span>{t('settings.project.title')}</span>

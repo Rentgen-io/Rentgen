@@ -7,32 +7,23 @@ import ProgressBar from 'src/components/loaders/ProgressBar';
 import { store } from 'src/store';
 import { useAppDispatch, useAppSelector } from 'src/store/hooks';
 import {
-  selectBody,
-  selectBodyParameters,
   selectCurrentTest,
   selectCurrentTestResults,
-  selectDynamicVariables,
   selectExportFormat,
   selectHasHttpResponse,
   selectHasTestResults,
   selectHasTestResultsToCompare,
-  selectHeaders,
   selectHttpResponse,
   selectIsAiBusy,
   selectIsResponseSuccessful,
   selectIsRunningTests,
   selectIsSending,
-  selectMethod,
-  selectQueryParameters,
-  selectSelectedEnvironment,
-  selectTestEngineConfiguration,
   selectTestsCount,
-  selectUrl,
 } from 'src/store/selectors';
 import { testsActions } from 'src/store/slices/testsSlice';
 import { uiActions } from 'src/store/slices/uiSlice';
 import { cancelAllTests, executeAllTests } from 'src/test-engine';
-import { substituteRequestVariables } from 'src/utils/environment';
+import { getEditorTestOptions } from 'src/services/testOptions';
 import { useReportExport } from './useReportExport';
 
 import ExportIcon from 'src/assets/icons/export-icon.svg';
@@ -66,19 +57,7 @@ export default function TestRunnerBar() {
     const state = store.getState();
 
     dispatch(uiActions.setTestsActiveTab('security'));
-    executeAllTests({
-      ...substituteRequestVariables(
-        selectBody(state),
-        selectSelectedEnvironment(state),
-        selectDynamicVariables(state),
-        selectHeaders(state),
-        selectTestEngineConfiguration(state),
-        selectUrl(state),
-      ),
-      bodyParameters: selectBodyParameters(state),
-      method: selectMethod(state),
-      queryParameters: selectQueryParameters(state),
-    });
+    executeAllTests(getEditorTestOptions(state));
   };
 
   const handleAddToCompare = () => {

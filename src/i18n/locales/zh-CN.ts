@@ -1,4 +1,16 @@
 const zhCN = {
+  mcp: {
+    agent: '智能体',
+    localClients: '连接此计算机上的桌面或 CLI 智能体。',
+    fileSetup: '将配置合并到此文件，然后重启智能体。',
+    desktopSetup: '安装 Node.js，将配置合并到此文件，然后重启 Claude Desktop。使用 mcp-remote 桥接。',
+    httpSetup: '使用 Streamable HTTP，并设置值为 Bearer <token> 的 Authorization 标头。',
+    enable: '启用本地 MCP 服务器',
+    description: 'Rentgen 运行期间，智能体可以读取响应、编辑集合，并使用你的凭据发送请求。复制的配置包含秘密令牌。关闭服务器即可撤销访问权限。',
+    token: '令牌',
+    error: 'MCP 不可用。请检查端口后重试。',
+  },
+
   // Common
   common: {
     send: '发送',

@@ -65,6 +65,7 @@ export const collectionSlice = createSlice({
       action: PayloadAction<{
         body: PostmanBody;
         folderId?: string;
+        select?: boolean;
         headers: PostmanHeader[];
         method: string;
         preEvaluation: PreEvaluation | null;
@@ -78,7 +79,8 @@ export const collectionSlice = createSlice({
 
       // Auto-select the newly added request (it's at index 0 due to unshift in addRequestToCollection)
       const folder = findFolderById(state.data, targetFolderId);
-      if (folder && folder.item.length > 0) state.selectedRequestId = folder.item[0].id;
+      if (action.payload.select !== false && folder && folder.item.length > 0)
+        state.selectedRequestId = folder.item[0].id;
     },
     importCollection: (state, action: PayloadAction<{ collection: PostmanCollection; mode: ImportMode }>) => {
       const { collection, mode } = action.payload;

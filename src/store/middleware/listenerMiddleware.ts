@@ -40,6 +40,18 @@ const isHydration = isFulfilled(
   loadSettings,
 );
 
+const writes = new Map<unknown, Promise<boolean>>();
+
+// A command waits for the writes it triggered, including failures that settled before it returned.
+// An old failure on an unrelated branch must not mark a subsequent send as failed.
+export function trackPersistence() {
+  const before = new Map(writes);
+  return async () => {
+    const changed = [...writes].filter(([key, value]) => before.get(key) !== value);
+    return (await Promise.all(changed.map(([, value]) => value))).every(Boolean);
+  };
+}
+
 /**
  * Saves a state branch whenever its reference changes.
  *
@@ -51,14 +63,19 @@ const isHydration = isFulfilled(
  * dispatch chain finishes, so changes made by one dispatch (e.g. addEntry + enforceRetention, or removing
  * all mappings of a folder) are coalesced into a single write of the final state.
  */
-const persist = <T>(select: (state: RootState) => T, save: (value: T) => void) =>
+const persist = <T>(select: (state: RootState) => T, save: (value: T) => void | Promise<{ success: boolean }>) =>
   startAppListening({
     predicate: (action, currentState, originalState) =>
       !isHydration(action) && select(currentState) !== select(originalState),
-    effect: async (_, { cancelActiveListeners, getState, pause }) => {
-      cancelActiveListeners();
-      await pause(Promise.resolve());
-      save(select(getState()));
+    effect: (_, { getState }) => {
+      const write = Promise.resolve()
+        .then(async () => {
+          if (writes.get(save) !== write) return true;
+          const result = await save(select(getState()));
+          return result ? result.success : true;
+        })
+        .catch(() => false);
+      writes.set(save, write);
     },
   });
 

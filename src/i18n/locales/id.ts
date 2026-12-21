@@ -1,4 +1,16 @@
 const id = {
+  mcp: {
+    agent: 'Agen',
+    localClients: 'Hubungkan agen desktop atau CLI di komputer ini.',
+    fileSetup: 'Gabungkan konfigurasi ke file ini, lalu mulai ulang agen.',
+    desktopSetup: 'Instal Node.js, gabungkan konfigurasi ke file ini, dan mulai ulang Claude Desktop. Menggunakan penghubung mcp-remote.',
+    httpSetup: 'Gunakan Streamable HTTP dan header Authorization dengan Bearer <token>.',
+    enable: 'Aktifkan server MCP lokal',
+    description: 'Saat Rentgen terbuka, agen dapat membaca respons, mengedit koleksi, dan mengirim permintaan dengan kredensial Anda. Konfigurasi yang disalin berisi token rahasia. Nonaktifkan untuk mencabut akses.',
+    token: 'token',
+    error: 'MCP tidak tersedia. Periksa port dan coba lagi.',
+  },
+
   // Common
   common: {
     send: 'Kirim',

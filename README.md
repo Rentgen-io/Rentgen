@@ -30,7 +30,7 @@ This is **behavior-first API testing**, not scripting.
 - Detect misleading HTTP statuses (401 vs 403, 400 vs 413, etc.)
 - Catch security and caching issues before production
 - Test HTTP and WebSockets (WSS)
-- Run locally — your data never leaves your machine
+- Run locally and optionally [control Rentgen from an MCP agent](docs/mcp.md)
 
 ---
 

@@ -45,7 +45,8 @@ import { getTestCount } from 'src/test-engine/decorators';
 const { dispatch } = store;
 
 let abortAiTests = false;
-let abortAllTests = false;
+// Invalidate outstanding continuations when the user changes requests or starts another run.
+let runVersion = 0;
 let aiTestsInstance: AiTests | null = null;
 let dataDrivenTestsInstance: DataDrivenTests | null = null;
 let performanceInsightsInstance: PerformanceInsights | null = null;
@@ -58,7 +59,7 @@ const incrementCurrentTest = () => {
 /** Stops every running test, without touching the store. */
 export function abortAllTestRuns() {
   abortAiTests = true;
-  abortAllTests = true;
+  runVersion++;
 
   aiTestsInstance?.abort();
   dataDrivenTestsInstance?.abort();
@@ -101,12 +102,14 @@ async function executeSecurityTests(
   dispatch(testsActions.setSecurityTests([]));
   dispatch(testsActions.setCrudTests([]));
 
+  const version = runVersion;
   securityTestsInstance = new SecurityTests(options, disabledSecurityTests, settings, incrementCurrentTest);
   const { crudTests, securityTests } = await securityTestsInstance.run();
-
-  dispatch(testsActions.setCrudTests(crudTests));
-  dispatch(testsActions.setSecurityTests(securityTests));
-  dispatch(testsActions.setSecurityRunning(false));
+  if (version === runVersion) {
+    dispatch(testsActions.setCrudTests(crudTests));
+    dispatch(testsActions.setSecurityTests(securityTests));
+    dispatch(testsActions.setSecurityRunning(false));
+  }
 
   return { crudTests, securityTests };
 }
@@ -115,11 +118,13 @@ async function executeDataDrivenTests(options: TestOptions, settings: TestEngine
   dispatch(testsActions.setDataDrivenRunning(true));
   dispatch(testsActions.setDataDrivenTests([]));
 
+  const version = runVersion;
   dataDrivenTestsInstance = new DataDrivenTests(options, settings, incrementCurrentTest);
   const dataDrivenTestResults = await dataDrivenTestsInstance.run();
-
-  dispatch(testsActions.setDataDrivenTests(dataDrivenTestResults));
-  dispatch(testsActions.setDataDrivenRunning(false));
+  if (version === runVersion) {
+    dispatch(testsActions.setDataDrivenTests(dataDrivenTestResults));
+    dispatch(testsActions.setDataDrivenRunning(false));
+  }
 
   return dataDrivenTestResults;
 }
@@ -132,6 +137,7 @@ async function executePerformanceTests(
   dispatch(testsActions.setPerformanceRunning(true));
   dispatch(testsActions.setPerformanceTests([]));
 
+  const version = runVersion;
   performanceInsightsInstance = new PerformanceInsights(
     testResults,
     options,
@@ -139,9 +145,10 @@ async function executePerformanceTests(
     incrementCurrentTest,
   );
   const performanceTestResults = await performanceInsightsInstance.run();
-
-  dispatch(testsActions.setPerformanceTests(performanceTestResults));
-  dispatch(testsActions.setPerformanceRunning(false));
+  if (version === runVersion) {
+    dispatch(testsActions.setPerformanceTests(performanceTestResults));
+    dispatch(testsActions.setPerformanceRunning(false));
+  }
 
   return performanceTestResults;
 }
@@ -162,7 +169,7 @@ export async function executeAllTests(options: TestOptions) {
   const selectedRequestId = selectSelectedRequestId(state);
   const settings = selectTestEngineConfiguration(state);
 
-  abortAllTests = false;
+  const version = ++runVersion;
 
   dispatch(testsActions.setOptions(options));
   dispatch(testsActions.startAllTests());
@@ -175,18 +182,18 @@ export async function executeAllTests(options: TestOptions) {
     disabledSecurityTests.length +
     (disabledSecurityTests.includes(OPTIONS_METHOD_HANDLING_TEST_NAME) ? -1 : 0) -
     disabledPerformanceInsights.length;
+  if (version !== runVersion) return false;
   const timestamp = new Date().getTime();
 
   dispatch(testsActions.setCount(count));
   dispatch(testsActions.setTimestamp(timestamp));
 
-  const { crudTests, securityTests } = !abortAllTests
-    ? await executeSecurityTests(options, disabledSecurityTests, settings)
-    : { crudTests: [], securityTests: [] };
-  const dataDrivenTests = !abortAllTests ? await executeDataDrivenTests(options, settings) : [];
-  const performanceTests = !abortAllTests
-    ? await executePerformanceTests(options, dataDrivenTests, disabledPerformanceInsights)
-    : [];
+  const { crudTests, securityTests } = await executeSecurityTests(options, disabledSecurityTests, settings);
+  if (version !== runVersion) return false;
+  const dataDrivenTests = await executeDataDrivenTests(options, settings);
+  if (version !== runVersion) return false;
+  const performanceTests = await executePerformanceTests(options, dataDrivenTests, disabledPerformanceInsights);
+  if (version !== runVersion) return false;
 
   if (selectedRequestId)
     dispatch(
@@ -206,6 +213,7 @@ export async function executeAllTests(options: TestOptions) {
         },
       }),
     );
+  return true;
 }
 
 // --- AI tests ---
@@ -230,15 +238,18 @@ export async function executeAiTestsGeneration(options: TestOptions | null, mask
     performanceTests: selectPerformanceTests(state),
     securityTests: selectSecurityTests(state),
   });
-  const results = await aiTestsInstance.run();
-
-  dispatch(testsActions.setAiRunning(false));
+  const instance = aiTestsInstance;
+  const results = await instance.run().finally(() => {
+    if (instance === aiTestsInstance) dispatch(testsActions.setAiRunning(false));
+  });
+  if (instance.aborted || instance !== aiTestsInstance) return;
 
   if (!results) return;
 
   dispatch(testsActions.setAiTests(results));
 
   if (selectedRequestId) dispatch(testsActions.addAiTestResults({ requestId: selectedRequestId, ...results }));
+  return results;
 }
 
 async function executeAiTestFor(name: string, aiTests: TestResult[] | null, requestId: string | null) {
@@ -250,7 +261,7 @@ async function executeAiTestFor(name: string, aiTests: TestResult[] | null, requ
   const result = await runAiTest(aiTest);
 
   dispatch(testsActions.setRunningAiTest({ name, isRunning: false }));
-  dispatch(testsActions.updateAiTest({ name, result }));
+  if (requestId === selectSelectedRequestId(store.getState())) dispatch(testsActions.updateAiTest({ name, result }));
 
   if (requestId) dispatch(testsActions.updateAiTestResults({ name, requestId, result }));
 }

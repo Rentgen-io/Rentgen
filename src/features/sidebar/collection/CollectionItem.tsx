@@ -1,30 +1,20 @@
-import { Method } from 'axios';
 import cn from 'classnames';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MethodBadge from 'src/components/badges/MethodBadge';
 import SearchHighlighter from 'src/components/highlighters/SearchHighlighter';
 import { useContextMenu } from 'src/features/context-menu';
-import { useReset } from 'src/hooks/useReset';
+import { openRequest } from 'src/services/editor';
 import { formatResponseWarning } from 'src/services/warnings';
-import { store } from 'src/store';
 import { useAppDispatch, useAppSelector } from 'src/store/hooks';
 import {
-  selectAllEvaluationReports,
-  selectAllTestResults,
-  selectCollectionData,
   selectCollectionRunResults,
-  selectIsComparingTestResults,
   selectRunningFolderId,
   selectRunningRequestIds,
   selectSelectedRequestId,
 } from 'src/store/selectors';
 import { collectionActions } from 'src/store/slices/collectionSlice';
-import { preEvaluationActions } from 'src/store/slices/preEvaluationSlice';
-import { requestActions } from 'src/store/slices/requestSlice';
-import { responseActions } from 'src/store/slices/responseSlice';
-import { testsActions } from 'src/store/slices/testsSlice';
-import { CollectionItemData, findFolderIdByRequestId, findRequestById } from 'src/utils/collection';
+import { CollectionItemData } from 'src/utils/collection';
 import { isAbortedResponse } from 'src/utils/http';
 import RowActionsMenu from './RowActionsMenu';
 import { DropIndicator, getIndent, useTreeNodeDnd } from './treeDnd';
@@ -49,7 +39,6 @@ function CollectionItem({ depth, item, searchTerm }: Props) {
   const { t } = useTranslation();
   const { cancelRequestRun, runRequest } = useCollectionRunner();
   const { isOpen } = useContextMenu();
-  const reset = useReset();
 
   const isAnyFolderRunning = useAppSelector((state) => selectRunningFolderId(state) !== null);
   const isRequestRunning = useAppSelector((state) => selectRunningRequestIds(state).includes(item.id));
@@ -72,65 +61,7 @@ function CollectionItem({ depth, item, searchTerm }: Props) {
   const handleClick = () => {
     if (isDragging) return;
 
-    // Read before the reset below, like the values of the previous render were
-    const state = store.getState();
-    const collection = selectCollectionData(state);
-    const folderId = findFolderIdByRequestId(collection, item.id);
-    const isComparingTestResults = selectIsComparingTestResults(state);
-
-    if (isSelected) {
-      if (folderId) dispatch(collectionActions.selectFolder(folderId));
-      if (isComparingTestResults) dispatch(testsActions.clearResultsToCompare());
-
-      return;
-    }
-
-    const savedRequest = findRequestById(collection, item.id);
-    if (!savedRequest) return;
-
-    const evaluationReport = selectAllEvaluationReports(state)[item.id];
-    const requestTestResults = selectAllTestResults(state)[item.id];
-
-    reset(false);
-    dispatch(collectionActions.selectRequest(item.id));
-    if (folderId) dispatch(collectionActions.selectFolder(folderId));
-
-    if (runResult?.response) {
-      dispatch(responseActions.setResponse(runResult.response));
-      dispatch(requestActions.setBodyParameters(runResult.bodyParameters || {}));
-      dispatch(requestActions.setQueryParameters(runResult.queryParameters || {}));
-    }
-
-    if (requestTestResults) {
-      dispatch(testsActions.setCount(requestTestResults.count));
-      dispatch(testsActions.setTimestamp(requestTestResults.timestamp));
-      dispatch(
-        testsActions.setAiTests({
-          overview: requestTestResults.aiOverview ?? null,
-          results: requestTestResults.aiTests ?? [],
-          usage: requestTestResults.aiUsage ?? null,
-        }),
-      );
-      dispatch(testsActions.setCrudTests(requestTestResults.crudTests));
-      dispatch(testsActions.setDataDrivenTests(requestTestResults.dataDrivenTests));
-      dispatch(testsActions.setPerformanceTests(requestTestResults.performanceTests));
-      dispatch(testsActions.setSecurityTests(requestTestResults.securityTests));
-      dispatch(testsActions.setOptions(requestTestResults.testOptions));
-    }
-
-    const { request } = savedRequest;
-
-    dispatch(
-      requestActions.setMode(request.url.startsWith('ws://') || request.url.startsWith('wss://') ? 'WSS' : 'HTTP'),
-    );
-    dispatch(requestActions.setMethod(request.method as Method));
-    dispatch(requestActions.setUrl(request.url));
-    dispatch(requestActions.setHeaders(request.header));
-    dispatch(requestActions.setBody(request.body ?? {}));
-
-    if (savedRequest.preEvaluation) dispatch(preEvaluationActions.setPreEvaluation(savedRequest.preEvaluation));
-    if (evaluationReport) dispatch(preEvaluationActions.setEvaluationReport(evaluationReport));
-    if (isComparingTestResults) dispatch(testsActions.clearResultsToCompare());
+    openRequest(item.id);
   };
 
   const toggleRun = () => {

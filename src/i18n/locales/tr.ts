@@ -1,4 +1,16 @@
 const tr = {
+  mcp: {
+    agent: 'Ajan',
+    localClients: 'Bu bilgisayarda çalışan bir masaüstü veya CLI ajanını bağlayın.',
+    fileSetup: 'Yapılandırmayı bu dosyaya ekleyip ajanınızı yeniden başlatın.',
+    desktopSetup: 'Node.js yükleyin, yapılandırmayı bu dosyaya ekleyin ve Claude Desktop uygulamasını yeniden başlatın. mcp-remote köprüsünü kullanır.',
+    httpSetup: 'Streamable HTTP ve Bearer <token> içeren bir Authorization başlığı kullanın.',
+    enable: 'Yerel MCP sunucusunu etkinleştir',
+    description: 'Rentgen açıkken ajanlar yanıtları okuyabilir, koleksiyonları düzenleyebilir ve kimlik bilgilerinizle istek gönderebilir. Kopyalanan yapılandırma gizli bir belirteç içerir. Erişimi iptal etmek için kapatın.',
+    token: 'belirteç',
+    error: 'MCP kullanılamıyor. Bağlantı noktasını kontrol edip tekrar deneyin.',
+  },
+
   // Common
   common: {
     send: 'Gönder',

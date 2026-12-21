@@ -19,6 +19,7 @@ import {
   registerTestFileHandlers,
   registerWssHandlers,
 } from './handlers';
+import { attachMcp } from './mcp/bridge';
 
 config();
 
@@ -65,6 +66,7 @@ const createWindow = async (): Promise<void> => {
     },
   });
 
+  attachMcp(mainWindow, MAIN_WINDOW_WEBPACK_ENTRY);
   mainWindow.maximize();
   mainWindow.show();
 

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { Command, CopyFormat, McpStatus, Reply } from 'shared/mcp';
 import type { CliActionResult, CliStatus } from 'shared/types/cli';
 import type { HttpRequest, HttpResponse } from 'shared/types/http';
 import type { ExportResult, ImportResult } from 'shared/types/ipc';
@@ -9,6 +10,9 @@ import type { SettingsState } from 'shared/types/settings';
 import type { TestResults } from 'shared/types/testing';
 
 interface ElectronApi {
+  mcpSettings: (enabled?: boolean) => Promise<McpStatus>;
+  copyMcpConfig: (format: CopyFormat) => Promise<boolean>;
+  onMcpCall: (run: (id: string, command: Command) => Promise<Reply>, cancel: (id: string | null) => void) => () => void;
   abortHttp: (requestId: string) => void;
   connectWss: (payload: any) => void;
   disconnectWss: () => void;
@@ -39,7 +43,7 @@ interface ElectronApi {
   saveEnvironments: (environments: any) => Promise<{ success: boolean; error?: string }>;
   saveDynamicVariables: (variables: any) => Promise<{ success: boolean; error?: string }>;
   saveHistory: (entries: any) => Promise<{ success: boolean; error?: string }>;
-  saveMappings: (mappings: MappingsState) => void;
+  saveMappings: (mappings: MappingsState) => Promise<{ success: boolean }>;
   saveSettings: (settings: SettingsState) => void;
   selectFiles: () => Promise<string[]>;
   sendHttp: (request: HttpRequest, requestId?: string) => Promise<HttpResponse>;
@@ -48,6 +52,25 @@ interface ElectronApi {
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  mcpSettings: (enabled) => ipcRenderer.invoke('mcp-settings', enabled),
+  copyMcpConfig: (format) => ipcRenderer.invoke('mcp-copy', format),
+  onMcpCall: (run, cancel) => {
+    const handler = async (_: Electron.IpcRendererEvent, id: string, command: Command) => {
+      try {
+        ipcRenderer.send('mcp-reply', id, await run(id, command));
+      } catch {
+        ipcRenderer.send('mcp-reply', id, { error: 'Rentgen command failed.' });
+      }
+    };
+    const stop = (_: Electron.IpcRendererEvent, id: string | null) => cancel(id);
+    ipcRenderer.on('mcp-call', handler);
+    ipcRenderer.on('mcp-cancel', stop);
+    ipcRenderer.send('mcp-ready');
+    return () => {
+      ipcRenderer.off('mcp-call', handler);
+      ipcRenderer.off('mcp-cancel', stop);
+    };
+  },
   abortHttp: (requestId: string): void => ipcRenderer.send('http-abort', requestId),
   connectWss: (payload: any): void => ipcRenderer.send('wss-connect', payload),
   disconnectWss: (): void => ipcRenderer.send('wss-disconnect'),
@@ -87,7 +110,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('save-dynamic-variables', variables),
   saveHistory: (entries: any): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('save-history', entries),
-  saveMappings: (mappings: MappingsState): void => ipcRenderer.send('save-mappings', mappings),
+  saveMappings: (mappings: MappingsState) => ipcRenderer.invoke('save-mappings', mappings),
   saveSettings: (settings: SettingsState): void => ipcRenderer.send('save-settings', settings),
   selectFiles: (): Promise<string[]> => ipcRenderer.invoke('select-files'),
   sendHttp: (request: HttpRequest, requestId?: string): Promise<HttpResponse> =>

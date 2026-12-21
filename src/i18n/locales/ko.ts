@@ -1,4 +1,16 @@
 const ko = {
+  mcp: {
+    agent: '에이전트',
+    localClients: '이 컴퓨터의 데스크톱 또는 CLI 에이전트를 연결하세요.',
+    fileSetup: '이 설정 파일에 구성을 추가한 뒤 에이전트를 다시 시작하세요.',
+    desktopSetup: 'Node.js를 설치하고 이 설정 파일에 구성을 추가한 뒤 Claude Desktop을 다시 시작하세요. mcp-remote 브리지를 사용합니다.',
+    httpSetup: 'Streamable HTTP와 Bearer <token>을 포함한 Authorization 헤더를 사용하세요.',
+    enable: '로컬 MCP 서버 활성화',
+    description: 'Rentgen이 열려 있으면 에이전트가 응답을 읽고 컬렉션을 편집하며 사용자의 인증 정보로 요청을 보낼 수 있습니다. 복사한 설정에는 비밀 토큰이 포함됩니다. 액세스를 취소하려면 서버를 끄세요.',
+    token: '토큰',
+    error: 'MCP를 사용할 수 없습니다. 포트를 확인하고 다시 시도하세요.',
+  },
+
   // Common
   common: {
     send: '보내기',

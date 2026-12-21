@@ -1,4 +1,16 @@
 const lt = {
+  mcp: {
+    agent: 'Agentas',
+    localClients: 'Prijunk šiame kompiuteryje veikiantį agentą.',
+    fileSetup: 'Sujunk su šiuo konfigūracijos failu ir paleisk agentą iš naujo.',
+    desktopSetup: 'Įdiek Node.js, sujunk su šiuo konfigūracijos failu ir paleisk Claude Desktop iš naujo. Naudojamas mcp-remote tiltas.',
+    httpSetup: 'Naudok Streamable HTTP ir Authorization antraštę su Bearer <token>.',
+    enable: 'Įjungti vietinį MCP serverį',
+    description: 'Kol „Rentgen“ atidarytas, agentai gali skaityti atsakymus, keisti kolekcijas ir siųsti užklausas su tavo prisijungimo duomenimis. Nukopijuotoje konfigūracijoje yra slaptas raktas. Išjungus prieiga panaikinama.',
+    token: 'raktą',
+    error: 'MCP nepasiekiamas. Patikrink prievadą ir bandyk dar kartą.',
+  },
+
   // Common
   common: {
     send: 'Siųsti',

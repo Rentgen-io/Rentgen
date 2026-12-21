@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { ipcMain } from 'electron';
 import { toRequestData } from 'shared/node/requestData';
 import { RESPONSE_STATUS_LABEL } from 'shared/responseStatus';
@@ -122,10 +122,11 @@ export function registerHttpHandlers(): void {
   ipcMain.handle('ping-host', async (_, host: string) => {
     return new Promise<number>((resolve, reject) => {
       const platform = process.platform;
-      const cmd = platform === 'win32' ? `ping -n 1 ${host}` : `ping -c 1 ${host}`;
+      if (!host || host.startsWith('-')) return reject(new Error('Invalid host'));
+      const args = [platform === 'win32' ? '-n' : '-c', '1', host];
       const start = Date.now();
 
-      exec(cmd, (error) => {
+      execFile('ping', args, { timeout: 10000 }, (error) => {
         if (error) return reject(error);
 
         const time = Date.now() - start;

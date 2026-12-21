@@ -17,11 +17,13 @@ export function registerMappingsHandlers(): void {
 
     return defaultMappings;
   });
-  ipcMain.on('save-mappings', (_, mappings: MappingsState) => {
+  ipcMain.handle('save-mappings', (_, mappings: MappingsState) => {
     try {
       fs.writeFileSync(getMappingsPath(), JSON.stringify(mappings, null, 2), 'utf-8');
+      return { success: true };
     } catch (error) {
       console.error(error);
+      return { success: false };
     }
   });
 }

@@ -142,6 +142,7 @@ export async function executePreEvaluation() {
     if (controller === activeController) dispatch(preEvaluationActions.setEvaluationReport(report));
     if (selectedRequestId)
       dispatch(preEvaluationActions.setRequestEvaluationReport({ report, requestId: selectedRequestId }));
+    return report;
   } finally {
     if (controller === activeController) {
       activeController = null;

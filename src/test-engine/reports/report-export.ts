@@ -1,4 +1,6 @@
-import { AiUsage, ExportReport, ReportFormat, ReportSuite, TestResult } from 'shared/types/testing';
+import { appConfig } from 'shared/constants';
+import { HttpResponse } from 'shared/types/http';
+import { AiUsage, ExportReport, ReportFormat, ReportSuite, TestResult, TestResults } from 'shared/types/testing';
 
 export function buildSuite(name: string, tests: TestResult[], usage?: AiUsage | null): ReportSuite {
   return {
@@ -107,4 +109,27 @@ function csvEscape(value: string) {
 
 function escapeMd(value: string) {
   return value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+}
+
+export function buildReport(testResults: TestResults, response: HttpResponse | null): ExportReport {
+  const { aiTests, aiUsage, crudTests, dataDrivenTests, performanceTests, securityTests, testOptions } = testResults;
+  if (!testOptions) throw new Error('Missing test options');
+  return {
+    generatedAt: new Date().toISOString(),
+    generatedBy: appConfig.origin,
+    target: {
+      url: testOptions.url,
+      method: testOptions.method,
+      headers: testOptions.headers,
+      body: testOptions.body,
+    },
+    lastHttpResponse: response,
+    suites: [
+      buildSuite('AI Tests', aiTests ?? [], aiUsage ?? null),
+      buildSuite('Security Tests', securityTests),
+      buildSuite('Performance Insights', performanceTests),
+      buildSuite('Data-Driven Tests', dataDrivenTests),
+      buildSuite('CRUD', crudTests),
+    ],
+  };
 }

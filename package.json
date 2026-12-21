@@ -18,7 +18,8 @@
     "build:cli:bin": "node scripts/build-cli-bin.cjs",
     "build:cli:bundle": "tsup --config cli/tsup.bundle.config.ts",
     "dev:cli": "tsx cli/index.ts",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "check:mcp": "node --import tsx --test scripts/check-mcp.ts"
   },
   "simple-git-hooks": {
     "pre-push": "npm run lint && npm run check:i18n"
@@ -43,6 +44,7 @@
     "@electron-forge/plugin-webpack": "^8.0.1",
     "@electron/fuses": "^2.1.3",
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@svgr/webpack": "^8.1.0",
     "@types/electron-squirrel-startup": "^1.0.2",
     "@types/react": "^19.3.0",
@@ -79,6 +81,8 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@inquirer/prompts": "^8.8.0",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@monaco-editor/react": "^4.7.0",
     "@reduxjs/toolkit": "^2.14.0",
     "@tailwindcss/postcss": "^4.3.5",
@@ -104,6 +108,7 @@
     "reflect-metadata": "^0.2.2",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.5",
-    "uuid": "^14.0.3"
+    "uuid": "^14.0.3",
+    "zod": "^4.6.7"
   }
 }

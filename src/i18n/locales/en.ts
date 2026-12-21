@@ -1,4 +1,16 @@
 const en = {
+  mcp: {
+    agent: 'Agent',
+    localClients: 'Connect a desktop or CLI agent on this computer.',
+    fileSetup: 'Merge into this configuration file, then restart your agent.',
+    desktopSetup: 'Install Node.js, merge into this configuration file and restart Claude Desktop. Uses the mcp-remote bridge.',
+    httpSetup: 'Use Streamable HTTP and an Authorization header with Bearer <token>.',
+    enable: 'Enable local MCP server',
+    description: 'Trusted agents can read responses, edit collections and send requests with your credentials while Rentgen is open. Copied configurations contain a secret token. Turn off to revoke access.',
+    token: 'token',
+    error: 'MCP unavailable. Check the port and try again.',
+  },
+
   // Common
   common: {
     send: 'Send',

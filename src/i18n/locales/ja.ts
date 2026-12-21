@@ -1,4 +1,16 @@
 const ja = {
+  mcp: {
+    agent: 'エージェント',
+    localClients: 'このコンピューターのデスクトップまたは CLI エージェントを接続します。',
+    fileSetup: 'この設定ファイルに追加し、エージェントを再起動してください。',
+    desktopSetup: 'Node.js をインストールし、この設定ファイルに追加して Claude Desktop を再起動してください。mcp-remote ブリッジを使用します。',
+    httpSetup: 'Streamable HTTP と Bearer <token> を指定した Authorization ヘッダーを使用してください。',
+    enable: 'ローカル MCP サーバーを有効にする',
+    description: 'Rentgen の起動中、エージェントは応答の読み取り、コレクションの編集、認証情報を使ったリクエストの送信ができます。コピーした設定には秘密トークンが含まれます。無効にするとアクセスを取り消せます。',
+    token: 'トークン',
+    error: 'MCP を利用できません。ポートを確認して再試行してください。',
+  },
+
   // Common
   common: {
     send: '送信',

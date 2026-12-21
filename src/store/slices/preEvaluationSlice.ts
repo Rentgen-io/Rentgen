@@ -26,6 +26,9 @@ export const preEvaluationSlice = createSlice({
   name: 'preEvaluation',
   initialState,
   reducers: {
+    clearRequestReport: (state, action: PayloadAction<string>) => {
+      delete state.reports[action.payload];
+    },
     addPreEvaluationQuestion: {
       reducer: (state, action: PayloadAction<EvaluationQuestion>) => {
         ensurePreEvaluation(state).questions.push(action.payload);

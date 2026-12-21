@@ -1,4 +1,16 @@
 const vi = {
+  mcp: {
+    agent: 'Tác nhân',
+    localClients: 'Kết nối tác nhân máy tính hoặc CLI trên máy tính này.',
+    fileSetup: 'Hợp nhất cấu hình vào tệp này rồi khởi động lại tác nhân.',
+    desktopSetup: 'Cài Node.js, hợp nhất cấu hình vào tệp này và khởi động lại Claude Desktop. Sử dụng cầu nối mcp-remote.',
+    httpSetup: 'Dùng Streamable HTTP và tiêu đề Authorization với Bearer <token>.',
+    enable: 'Bật máy chủ MCP cục bộ',
+    description: 'Khi Rentgen đang mở, tác nhân có thể đọc phản hồi, sửa bộ sưu tập và gửi yêu cầu bằng thông tin xác thực của bạn. Cấu hình đã sao chép chứa mã thông báo bí mật. Tắt để thu hồi quyền truy cập.',
+    token: 'mã thông báo',
+    error: 'MCP không khả dụng. Kiểm tra cổng rồi thử lại.',
+  },
+
   // Common
   common: {
     send: 'Gửi',

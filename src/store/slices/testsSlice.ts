@@ -52,6 +52,9 @@ export const testsSlice = createSlice({
   name: 'tests',
   initialState,
   reducers: {
+    clearRequestResults: (state, action: PayloadAction<string>) => {
+      delete state.results[action.payload];
+    },
     addAiTestResults: (
       state,
       action: PayloadAction<{
