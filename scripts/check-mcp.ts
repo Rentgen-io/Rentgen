@@ -272,7 +272,23 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
     const exported = await call('export_collection', { folderId: imported.folderIds[0] });
     assert.equal(JSON.parse(exported.content).item.length, 1);
     await call('import_collection', { format: 'postman', source: exported.content });
-    await call('import_collection', { format: 'curl', folderId, source: 'curl ' + base + '/echo' });
+    const curl = { format: 'curl', source: 'curl ' + base + '/echo' };
+    const first = await call('import_collection', curl);
+    const second = await call('import_collection', curl);
+    assert.notEqual(first.folderId, second.folderId);
+    assert.equal(first.folderName, 'cURL import');
+    assert.equal(second.folderName, 'cURL import (2)');
+    for (const entry of [first, second]) {
+      const root = store.getState().collection.data.item.find((f) => f.id === entry.folderId);
+      assert.deepEqual(root?.item.map((node) => node.id), [entry.requestId]);
+    }
+    const nested = await call('import_collection', { ...curl, folderId });
+    const children = await call('list_collection', { folderId });
+    assert(children.items.some((f: any) => f.id === nested.folderId && f.parentId === folderId));
+    assert(children.items.some((f: any) => f.id === nested.requestId && f.parentId === nested.folderId));
+    const collectionBefore = store.getState().collection.data;
+    await call('import_collection', { format: 'curl', source: 'invalid' }, true);
+    assert.equal(store.getState().collection.data, collectionBefore);
     failWrite = true;
     await call('create_folder', { name: 'Save error' }, true);
     await call('select_environment', { environmentId });
@@ -281,7 +297,7 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
   });
   await t.test('cURL testing reviews semantic mappings before the built-in Generate and Run suite', async () => {
     const source = `curl --url '${base}/calculate' -H 'content-type: application/json' --data-raw '{"num1":1342,"num2":234,"operation":"multiply"}'`;
-    const imported = await call('import_collection', { format: 'curl', folderId, source });
+    const imported = await call('import_collection', { format: 'curl', source });
     const id = imported.requestId;
     assert.equal(imported.testingTool, 'rentgen_run_tests');
     const baseline = await call('send_request', { requestId: id });

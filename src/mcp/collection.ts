@@ -3,6 +3,7 @@ import type { Input } from 'shared/mcp';
 import { PostmanFolder, PostmanNode, PostmanRequest } from 'shared/types/postman';
 import { collectRequests, DEFAULT_FOLDER_ID, isFolder } from 'shared/utils/collection';
 import { headersToPostmanFormat } from 'shared/utils/headers';
+import { generateFolderId } from 'shared/utils/id';
 import { fetchOpenApiSchema } from 'src/api/openapi';
 import { extractCurl } from 'src/converters/curl';
 import { isOpenApiSchema, openApiToFolder } from 'src/converters/openapi';
@@ -12,7 +13,7 @@ import { collectionActions as actions } from 'src/store/slices/collectionSlice';
 import { collectionRunActions } from 'src/store/slices/collectionRunSlice';
 import { preEvaluationActions } from 'src/store/slices/preEvaluationSlice';
 import { testsActions } from 'src/store/slices/testsSlice';
-import { canMoveNode, findFolderById, findRequestById } from 'src/utils/collection';
+import { addFolderToCollection, addRequestToCollection, canMoveNode, findFolderById, findRequestById } from 'src/utils/collection';
 import { isHttpUrl } from 'src/utils/url';
 import { check, editor, folder, page, redact, saved, textPage } from './common';
 import { getMappingReview } from './mappingReview';
@@ -190,9 +191,25 @@ export function deleteItem({ nodeId, confirmName }: Input<'delete_item'>) {
 
 export async function importCollection({ source, format, folderId }: Input<'import_collection'>, signal: AbortSignal) {
   if (format === 'curl') {
-    check(folderId && source.length <= 200000, 'Specify folderId and a cURL command up to 200000 characters.');
+    check(source.length <= 200000, 'Specify a cURL command up to 200000 characters.');
+    if (folderId) folder(folderId);
     const { url, method, headers, body } = extractCurl(source);
-    return createRequest(folderId, { url, method, header: headersToPostmanFormat(headers), body });
+    const header = headersToPostmanFormat(headers);
+    checkTemplate({ url, method, header, body });
+    signal.throwIfAborted();
+
+    const newFolderId = generateFolderId();
+    const collection = addFolderToCollection(getState().collection.data, 'cURL import', folderId, newFolderId);
+    const updated = addRequestToCollection(collection, method, url, header, body ?? {}, null, newFolderId);
+    dispatch(actions.setCollection(updated));
+    const imported = folder(newFolderId);
+    return {
+      folderId: imported.id,
+      folderName: imported.name,
+      requestId: imported.item[0].id,
+      nextTool: 'rentgen_send_request',
+      testingTool: 'rentgen_run_tests',
+    };
   }
   let folders: PostmanFolder[];
   if (format === 'postman') {

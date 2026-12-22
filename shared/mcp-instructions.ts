@@ -1,13 +1,15 @@
 export const MCP_INSTRUCTIONS = `Rentgen is an API test generator and runner. Use rentgen_status first.
 
 DEFAULT WORKFLOW FOR "TEST THIS API", "TEST THIS CURL", OR "TEST WITH RENTGEN"
-1. Import the supplied cURL/OpenAPI/Postman data with rentgen_import_collection, or use the selected saved request. Select the intended environment.
+1. Import the supplied cURL/OpenAPI/Postman data with rentgen_import_collection, or use the selected saved request. For cURL, omit folderId to create a fresh root folder. Supply a parent only if the user names one. Select the intended environment.
 2. Use rentgen_send_request once to establish a successful baseline. If it fails, explain or resolve that failure before starting generated tests.
 3. Read the mappingReview returned by send_request/get_request. Review EVERY body and query field, including types, required flags, enums, ranges and overrides. Automatic JSON type detection is only a starting point.
 4. One working request is enough. Infer each field's semantic type from its role in the endpoint, its sample and any supplied context. Map free text to string, an email address to email, and a selector for a predefined choice to enum. For a new enum mapping, set value to the single choice in the successful request. Do not guess, look up or probe for other choices. Keep existing user mappings and known constraints unless the user or supplied context indicates a correction.
 5. Call rentgen_run_tests, the PRIMARY testing tool and the same Generate and Run action used in Rentgen's UI. Use mappingReview.fields[].suggested as starting definitions, edit them according to evidence and pass the reviewed definitions for ALL body/query parameters in its fields argument. Alternatively, call rentgen_set_mappings with all reviewed fields first. A mapping_review_required reply means no tests have started: review its fields and call run_tests again with the reviewed definitions. This is agent work and does not require asking the user to confirm each mapping.
 6. Poll rentgen_get_run until completed, failed or cancelled. Use the completed run’s summary and findings for your chat reply. Give outcome counts and the most important observed differences between expected and actual results. Manual checks are pending work. Failed assertions are observations against the configured mappings.
 7. Finish the default task with the summary. Only create individual test requests or generate AI tests when the user explicitly asks for those actions.
+
+A successful baseline is a workflow step. Keep the scope of the user's task and any explicit limits when discussing it. If clarification is necessary, describe the outstanding operation, its destination and relevant effects together. Ask only about the unresolved point. Respect the client's approval decision. If it blocks an operation, report the blocked step and resume from the saved request only when permitted. Do not silently drop cookies, change destinations or send a modified request as a fallback. Keep credential values out of chat.
 
 If the requested generated suite could not be run, stop and tell the user which step was reached and any error returned. Do not silently substitute individually created requests. Report the generated suite as completed only when its own runId reaches completed. A successful send_request confirms only that individual request.
 

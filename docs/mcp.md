@@ -87,6 +87,8 @@ A fresh `run_tests` call with unreviewed fields returns `state: "mapping_review_
 
 One working request is enough to map the fields. For example, a checkout request might include a delivery note (free text), a receipt address (email) and a shipping option (enum). If the successful request uses `express`, the agent can submit `type: "enum", value: "express"` for that option. Rentgen can generate tests from this single example. The agent does not need to discover other shipping options.
 
+The client controls tool approvals. If it blocks an import or a run, the agent should distinguish that decision from an API response, identify which step is pending and preserve the user's requested scope. The agent should reuse an existing saved request when resuming and keep the original authentication intact unless the user requests a change.
+
 An individual send returns `generatedTestsStarted: false`. If the agent stops there, it should say that only the baseline was sent. Completion of the requested suite requires a completed suite run ID.
 
 Individual sends, folder runs and explicitly requested custom probes remain available. A folder run sends saved requests once. The agent uses Generate and Run to fulfill a general API-testing request. These instructions guide MCP clients across Codex, Claude and Gemini. Model adherence to the full workflow still depends on the client.
@@ -103,7 +105,7 @@ Individual sends, folder runs and explicitly requested custom probes remain avai
 
 - Start with `rentgen_status`, `rentgen_list_collection` and `rentgen_list_environments`. Use returned IDs. Omitting `requestId` in a send uses the open editor, including unsaved edits. Passing one uses the saved template. Use `rentgen_open_request` to display a saved request without sending it.
 - `rentgen_create_request` and `rentgen_update_request` accept header pairs and raw, URL-encoded or multipart text bodies. Prefer `{{variable}}` templates. To change one field, omit the others. Never write masked values back. Local file uploads stay in the desktop UI.
-- `rentgen_import_collection` takes OpenAPI JSON or an HTTP(S) URL, Postman v2.1 JSON or cURL text. Imports add copies. File paths and shell execution are unsupported.
+- `rentgen_import_collection` takes OpenAPI JSON or an HTTP(S) URL, Postman v2.1 JSON or cURL text. Each cURL import creates a new root folder named `cURL import`. Repeated imports get numbered names. An explicit `folderId` places the new folder under that parent. The tool returns the new folder ID and request ID. Imports add copies. File paths and shell execution are unsupported.
 - For testing, select the environment, send a baseline, inspect `rentgen_get_request`, adjust `rentgen_set_mappings` if needed and call `rentgen_run_tests`. A full suite sends many requests and can change remote data. Use authorized test environments.
 - Folder runs skip muted requests and refresh dynamic variables between steps. A single explicit send can still run a muted request. Test and evaluation runs open the target in the editor. Save pending edits first.
 - Background operations return `runId`. Use `rentgen_get_run` with that ID to check progress and findings, or `rentgen_cancel_run` to stop. Use `failuresOnly` to filter results. A cancelled operation cannot undo API calls already sent. One active job is supported. The last ten jobs are retained until the window reloads or closes.
