@@ -89,6 +89,8 @@ One working request is enough to map the fields. For example, a checkout request
 
 The client controls tool approvals. If it blocks an import or a run, the agent should distinguish that decision from an API response, identify which step is pending and preserve the user's requested scope. The agent should reuse an existing saved request when resuming and keep the original authentication intact unless the user requests a change.
 
+Field review configures generated cases. The agent preserves the saved request and applies a suite-wide change to a business setting only when the user requests it for that run.
+
 An individual send returns `generatedTestsStarted: false`. If the agent stops there, it should say that only the baseline was sent. Completion of the requested suite requires a completed suite run ID.
 
 Individual sends, folder runs and explicitly requested custom probes remain available. A folder run sends saved requests once. The agent uses Generate and Run to fulfill a general API-testing request. These instructions guide MCP clients across Codex, Claude and Gemini. Model adherence to the full workflow still depends on the client.
