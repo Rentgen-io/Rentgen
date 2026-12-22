@@ -75,25 +75,11 @@ The server is disabled by default. Its token is stored separately from project f
 
 ## Default API testing workflow
 
-Ask the agent to test a cURL or endpoint with Rentgen. MCP's server instructions and tool replies direct the agent through the following steps.
+For “test this cURL with Rentgen”, the agent imports the request and sends one baseline. It reviews the detected field mappings, corrects misidentified types, and passes the reviewed fields to `rentgen_run_tests` (**Generate & Run**). One known-good example is enough for an enum.
 
-1. Import the baseline request and send it successfully.
-2. Review every field in `mappingReview.fields` using the working request and any supplied API context. Preserve configured constraints that still apply.
-3. Call `rentgen_run_tests` with the reviewed definitions in `fields`. This is the desktop **Generate and Run** action for security, data-driven, performance and CRUD tests.
-4. Poll `rentgen_get_run`. When the run completes, report its per-suite status counts and the main differences between expected and actual results in chat. The summary covers all findings, including those outside the current page.
-5. Finish with that report. Create individual requests or generate supplemental AI tests only when explicitly requested.
+The agent polls the returned `runId` and summarizes the engine's results in chat. A `mapping_review_required` response means the run is waiting for reviewed fields. An individual send returns `generatedTestsStarted: false`.
 
-A fresh `run_tests` call with unreviewed fields returns `state: "mapping_review_required"` and starts no tests. The agent completes the review and resubmits all fields. A complete `rentgen_set_mappings` call also records that review. Editing the request, environment or mappings makes a previous review stale. The UI can still run its own tests directly.
-
-One working request is enough to map the fields. For example, a checkout request might include a delivery note (free text), a receipt address (email) and a shipping option (enum). If the successful request uses `express`, the agent can submit `type: "enum", value: "express"` for that option. Rentgen can generate tests from this single example. The agent does not need to discover other shipping options.
-
-The client controls tool approvals. If it blocks an import or a run, the agent should distinguish that decision from an API response, identify which step is pending and preserve the user's requested scope. The agent should reuse an existing saved request when resuming and keep the original authentication intact unless the user requests a change.
-
-Field review configures generated cases. The agent preserves the saved request and applies a suite-wide change to a business setting only when the user requests it for that run.
-
-An individual send returns `generatedTestsStarted: false`. If the agent stops there, it should say that only the baseline was sent. Completion of the requested suite requires a completed suite run ID.
-
-Individual sends, folder runs and explicitly requested custom probes remain available. A folder run sends saved requests once. The agent uses Generate and Run to fulfill a general API-testing request. These instructions guide MCP clients across Codex, Claude and Gemini. Model adherence to the full workflow still depends on the client.
+The client controls approvals. If it blocks a step, the agent reports where it stopped. The saved request and scenario are preserved unless the user asks for changes.
 
 ## Try it
 
