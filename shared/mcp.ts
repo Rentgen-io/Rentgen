@@ -165,7 +165,11 @@ export const tools = {
   ),
   import_collection: tool(
     'Import the baseline for testing from cURL, OpenAPI JSON/HTTP(S) URL or Postman v2.1 JSON. Next send a baseline, review semantic field mappings and use rentgen_run_tests for Generate and Run. Each cURL import creates its own new root folder. Omit folderId unless the user specifies a parent for the new folder. Imports add copies.',
-    { format: z.enum(['openapi', 'postman', 'curl']), source: z.string().min(1), folderId: id.optional() },
+    {
+      format: z.enum(['openapi', 'postman', 'curl']),
+      source: z.string().min(1).describe('Original import text or URL, with only edits explicitly requested by the user.'),
+      folderId: id.optional(),
+    },
     'network',
   ),
   export_collection: tool(
