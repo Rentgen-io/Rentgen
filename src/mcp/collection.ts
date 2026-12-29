@@ -3,19 +3,28 @@ import type { Input } from 'shared/mcp';
 import { PostmanFolder, PostmanNode, PostmanRequest } from 'shared/types/postman';
 import { collectRequests, DEFAULT_FOLDER_ID, isFolder } from 'shared/utils/collection';
 import { headersToPostmanFormat } from 'shared/utils/headers';
-import { generateFolderId } from 'shared/utils/id';
+import { generateEnvironmentId, generateFolderId } from 'shared/utils/id';
 import { fetchOpenApiSchema } from 'src/api/openapi';
 import { extractCurl } from 'src/converters/curl';
 import { isOpenApiSchema, openApiToFolder } from 'src/converters/openapi';
 import { openRequest } from 'src/services/editor';
 import { store } from 'src/store';
+import type { Environment } from 'shared/types/environment';
+import { environmentActions } from 'src/store/slices/environmentSlice';
 import { collectionActions as actions } from 'src/store/slices/collectionSlice';
 import { collectionRunActions } from 'src/store/slices/collectionRunSlice';
 import { preEvaluationActions } from 'src/store/slices/preEvaluationSlice';
 import { testsActions } from 'src/store/slices/testsSlice';
-import { addFolderToCollection, addRequestToCollection, canMoveNode, findFolderById, findRequestById } from 'src/utils/collection';
+import {
+  addFolderToCollection,
+  addRequestToCollection,
+  canMoveNode,
+  findFolderById,
+  findRequestById,
+  renameRequestInCollection,
+} from 'src/utils/collection';
 import { isHttpUrl } from 'src/utils/url';
-import { check, editor, folder, page, redact, saved, textPage } from './common';
+import { check, editor, folder, page, redact, saved, sensitive, textPage } from './common';
 import { getMappingReview } from './mappingReview';
 
 const { dispatch, getState } = store;
@@ -187,6 +196,65 @@ export function deleteItem({ nodeId, confirmName }: Input<'delete_item'>) {
     dispatch(preEvaluationActions.clearRequestReport(id));
   }
   return { nodeId, removedRequests: ids.length };
+}
+
+// Build both environments locally. Never send either cURL during preparation.
+export function prepareRegression({ baselineCurl, comparisonCurl }: Input<'prepare_regression'>) {
+  const sources = [baselineCurl, comparisonCurl].map((source) => {
+    const { method, url, headers, body } = extractCurl(source);
+    const header = headersToPostmanFormat(headers);
+    checkTemplate({ method, url, header, body });
+    check(isHttpUrl(url), 'Each cURL must contain an HTTP(S) URL.');
+    return { method, url, header, body: body ?? {} };
+  });
+  const state = getState();
+  const folderId = generateFolderId();
+  let collection = addFolderToCollection(state.collection.data, 'Regression', null, folderId);
+  const group = collection.item[0];
+  const environments: Environment[] = [];
+  const requestIds: string[] = [];
+  let baselineTemplate: string | undefined;
+
+  for (const [index, source] of sources.entries()) {
+    // Scope placeholders to this pair so an unrelated environment cannot supply its own URL or credentials.
+    const urlKey = folderId + '_url';
+    const variables = [{ key: urlKey, value: source.url }];
+    const header = source.header.map(({ key, value }) => {
+      const normalized = key.toLowerCase();
+      const other = sources[1 - index].header.find((entry) => entry.key.toLowerCase() === normalized);
+      if (!sensitive.test(key) && other?.value === value) return { key: normalized, value };
+      const variable = folderId + '_header_' + normalized;
+      variables.push({ key: variable, value });
+      return { key: normalized, value: '{{' + variable + '}}' };
+    }).sort((a, b) => a.key.localeCompare(b.key));
+    const env = {
+      id: generateEnvironmentId(),
+      title: group.name + (index === 0 ? ' A' : ' B'),
+      color: index === 0 ? '#3b82f6' : '#f97316',
+      variables,
+    };
+    environments.push(env);
+    const signature = JSON.stringify([source.method, source.body, header]);
+    if (signature === baselineTemplate) {
+      requestIds.push(requestIds[0]);
+    } else {
+      const templateUrl = '{{' + urlKey + '}}';
+      collection = addRequestToCollection(collection, source.method, templateUrl, header, source.body, null, folderId);
+      const requestId = collection.item[0].item[0].id;
+      const name = source.method + (index === 0 ? ' request' : ' comparison request');
+      collection = renameRequestInCollection(collection, requestId, name);
+      requestIds.push(requestId);
+    }
+    if (index === 0) baselineTemplate = signature;
+  }
+  dispatch(environmentActions.setEnvironments([...state.environment.environments, ...environments]));
+  dispatch(actions.setCollection(collection));
+  return {
+    folderId,
+    state: 'prepared',
+    baseline: { environmentId: environments[0].id, requestId: requestIds[0] },
+    comparison: { environmentId: environments[1].id, requestId: requestIds[1] },
+  };
 }
 
 export async function importCollection({ source, format, folderId }: Input<'import_collection'>, signal: AbortSignal) {

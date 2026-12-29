@@ -28,6 +28,8 @@ import {
   getSuggestedMaskedFields,
   stopPreEvaluation,
 } from 'src/test-engine';
+import { formatComparisonPage } from './comparisonFormat';
+import { findComparisonIssues } from 'src/services/testComparison';
 import { getEditorTestOptions } from 'src/services/testOptions';
 import { buildReport, formatReport } from 'src/test-engine/reports/report-export';
 import { verifyLicense } from 'src/utils/license';
@@ -64,6 +66,8 @@ type Job = {
   error?: string;
   mappingNotes?: string[];
 };
+// Associate the immutable suite with its run without retaining another copy of test payloads.
+const comparisonRuns = new WeakMap<TestResults['dataDrivenTests'], { runId: string; response: HttpResponse | null }>();
 const jobs = new Map<string, Job>();
 let active: Job | undefined;
 export const activeRunId = () => active?.runId ?? null;
@@ -211,6 +215,58 @@ export function getTestResults({ requestId, failuresOnly, ...paging }: Input<'ge
   };
 }
 
+function currentComparisonResult(runId?: string) {
+  const state = getState();
+  const results = selectCurrentTestResults(state);
+  check(results?.testOptions, 'No test results in the current editor.');
+  const completed = comparisonRuns.get(results.dataDrivenTests);
+  if (runId) {
+    check(
+      completed?.runId === runId && jobs.get(runId)?.state === 'completed',
+      'The requested completed run is not displayed in the editor.',
+    );
+  }
+  return { results, completed };
+}
+
+export function selectForCompare({ runId }: Input<'select_for_compare'>) {
+  const { results, completed } = currentComparisonResult(runId);
+  const response = completed ? completed.response : getState().response.httpResponse;
+  check(response, 'The baseline response is unavailable.');
+  dispatch(testsActions.clearResultsToCompare());
+  dispatch(testsActions.addResultToCompare(results));
+  dispatch(testsActions.setCompareResponse(response));
+  return { selected: true, runId: completed?.runId, timestamp: results.timestamp };
+}
+
+export function compareWithSelected({ runId, ...paging }: Input<'compare_with_selected'>) {
+  const { results, completed } = currentComparisonResult(runId);
+  const [baseline, previousCandidate] = getState().tests.resultsToCompare;
+  check(baseline && getState().tests.compareResponse, 'Select a baseline first.');
+  check(baseline.dataDrivenTests !== results.dataDrivenTests, 'The selected baseline is still displayed.');
+  check(
+    !previousCandidate || previousCandidate.dataDrivenTests === results.dataDrivenTests,
+    'Select a new baseline before comparing a different pair.',
+  );
+  const findings = findComparisonIssues([baseline, results]);
+  const resultPage = page(findings, paging);
+  const items = resultPage.items.map(({ name, issue }) => ({
+    name: sensitive.test(name) ? name.split(' (value:')[0] : name,
+    issue,
+  }));
+  if (!previousCandidate) dispatch(testsActions.addResultToCompare(results));
+  return {
+    state: 'compared',
+    displayMarkdown: formatComparisonPage(redact(items), resultPage.total, paging.offset),
+    baselineRunId: comparisonRuns.get(baseline.dataDrivenTests)?.runId,
+    comparisonRunId: completed?.runId,
+    baselineTimestamp: baseline.timestamp,
+    comparisonTimestamp: results.timestamp,
+    ...resultPage,
+    items,
+  };
+}
+
 function recordTests(job: Job, results: TestResults, response: HttpResponse | null) {
   // Retain a bounded report for the agent, not a second copy of every HTTP payload.
   const report = buildReport(results, response);
@@ -228,6 +284,7 @@ function recordTests(job: Job, results: TestResults, response: HttpResponse | nu
   if (response && JSON.stringify(response.body).length > 16000)
     report.lastHttpResponse = { ...response, body: '[See rentgen_get_response]' };
   job.report = redact(report);
+  comparisonRuns.set(results.dataDrivenTests, { runId: job.runId, response });
   job.overview = redact(results.aiOverview);
   job.rows = testRows(buildReport(results, null));
 }

@@ -11,6 +11,10 @@ import { HttpRequest } from '../shared/types/http';
 import { cancelCall, handleCommand } from '../src/mcp/commands';
 import { store } from '../src/store';
 import { requestActions } from '../src/store/slices/requestSlice';
+import { SecurityTests } from '../src/test-engine/SecurityTests';
+import { selectMainView } from '../src/store/selectors/uiSelectors';
+import i18n from '../src/i18n';
+import { formatComparisonPage } from '../src/mcp/comparisonFormat';
 import { resetEditor } from '../src/services/editor';
 
 test('MCP client → local HTTP server → Rentgen commands and store', async (t) => {
@@ -27,7 +31,10 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
     if (req.url === '/slow') return;
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(
-      JSON.stringify({ reply: 'hello', sequence: 'linked-value', password: 'private-text', token: 'response-secret' }),
+      JSON.stringify({
+        reply: 'hello', sequence: 'linked-value', password: 'private-text', token: 'response-secret',
+        ...(req.url?.startsWith('/b?') ? { extra: null } : {}),
+      }),
     );
   });
   await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
@@ -334,6 +341,9 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
     const run = await call('run_tests', { requestId: id, fields });
     assert(run.runId);
     const result = await waitForJob(run.runId);
+    const pinned = await call('select_for_compare', { runId: run.runId });
+    assert.equal(pinned.runId, run.runId);
+    await call('compare_with_selected', { runId: run.runId }, true);
     assert(result.items.some((f: any) => f.suite === 'Security Tests'));
     assert(result.items.some((f: any) => f.suite === 'Data-Driven Tests'));
     assert(result.items.some((f: any) => f.suite === 'Performance Insights'));
@@ -399,4 +409,72 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
     assert(noFields.runId);
     await waitForJob(noFields.runId);
   });
+  await t.test('prepare two environments and compare the selected desktop results', async (t) => {
+    // Exercise both functional runs locally. The comparison does not depend on the security suite.
+    t.mock.method(SecurityTests.prototype, 'run', async () => ({ crudTests: [], securityTests: [] }));
+    resetEditor();
+    const count = calls.length;
+    const source = (side: string) => `curl '${base}/${side}?view=detail' -b 'sid=fixture-${side}'`;
+    const pair = await call('prepare_regression', { baselineCurl: source('a'), comparisonCurl: source('b') });
+    assert.equal(calls.length, count);
+    assert.equal(pair.state, 'prepared');
+    assert.equal(pair.baseline.requestId, pair.comparison.requestId);
+    assert.notEqual(pair.baseline.environmentId, pair.comparison.environmentId);
+    const template = await call('get_request', { requestId: pair.baseline.requestId });
+    assert.doesNotMatch(JSON.stringify(template.request), /fixture-[ab]/);
+    const runIds: string[] = [];
+    for (const [label, target] of [['a', pair.baseline], ['b', pair.comparison]] as const) {
+      await call('select_environment', { environmentId: target.environmentId });
+      const reply = await call('send_request', { requestId: target.requestId });
+      const actual = calls.at(-1)!;
+      assert.equal(actual.url, base + '/' + label + '?view=detail');
+      assert.equal(Object.entries(actual.headers).find(([key]) => key.toLowerCase() === 'cookie')?.[1], 'sid=fixture-' + label);
+      assert.equal(reply.mappingReview.fields.find((f: any) => f.path === 'view').sample, 'detail');
+      const started = await call('run_tests', {
+        requestId: target.requestId, fields: reply.mappingReview.fields.map((field: any) => field.suggested),
+      });
+      await waitForJob(started.runId);
+      runIds.push(started.runId);
+      if (label === 'a') await call('select_for_compare', { runId: started.runId });
+    }
+    const beforeCompare = calls.length;
+    await call('compare_with_selected', { runId: runIds[0] }, true);
+    const diff = await call('compare_with_selected', { runId: runIds[1], limit: 1 });
+    assert.equal(diff.state, 'compared');
+    assert.equal(diff.baselineRunId, runIds[0]);
+    assert.equal(diff.comparisonRunId, runIds[1]);
+    assert(diff.total > 0);
+    assert.match(diff.items[0].issue, /body.extra/);
+    assert(diff.displayMarkdown.startsWith('## Test Results Comparison\n\n### Potential Bugs\n\n| Name | Description |'));
+    assert.match(diff.displayMarkdown, /body.extra/);
+    const all = await call('compare_with_selected', { limit: 100 });
+    const chunks = [diff.displayMarkdown];
+    let next = diff.nextOffset;
+    while (next !== null) {
+      const part = await call('compare_with_selected', { offset: next, limit: 100 });
+      chunks.push(part.displayMarkdown);
+      next = part.nextOffset;
+    }
+    assert.equal(chunks.join('\n'), all.displayMarkdown);
+    assert.equal(selectMainView(store.getState()), 'comparison');
+    assert.equal(store.getState().tests.resultsToCompare.length, 2);
+    const repeat = await call('compare_with_selected', { limit: 1 });
+    assert.deepEqual(repeat, diff);
+    assert.equal(store.getState().tests.resultsToCompare.length, 2);
+    assert.equal(calls.length, beforeCompare);
+  });
+});
+
+test('comparison chat uses the desktop locale and preserves literal issue text', async () => {
+  const language = i18n.language;
+  try {
+    await i18n.changeLanguage('lt');
+    assert.equal(formatComparisonPage([], 0), '## Testų rezultatų palyginimas\n\n### Galimos klaidos\n\nGalimų klaidų nerasta');
+    const page = formatComparisonPage([{ name: 'a|b', issue: '<tag>\n*test*' }], 1);
+    assert.match(page, /Pavadinimas \| Aprašymas/);
+    assert(page.endsWith('| a&#124;b | &#60;tag&#62;<br>&#42;test&#42; |'));
+    assert.equal(formatComparisonPage([], 1, 1), '');
+  } finally {
+    await i18n.changeLanguage(language);
+  }
 });

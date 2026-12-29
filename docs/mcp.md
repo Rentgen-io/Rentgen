@@ -81,6 +81,14 @@ The agent polls the returned `runId` and summarizes the engine's results in chat
 
 The client controls approvals. If it blocks a step, the agent reports where it stopped. The saved request and scenario are preserved unless the user asks for changes.
 
+## Compare two environments
+
+Pass the two cURLs to `rentgen_prepare_regression`, baseline first. It creates a regression folder and two local Rentgen environments. The request refers to the environment's URL and header variables. The two environments share a request when its template matches. Preparation sends no traffic and returns both pairs of IDs. Credentials supplied here are saved as local Rentgen environment values.
+
+Use **Select for Compare** on the completed baseline before changing environments. **Compare with Selected** on the completed second run opens the desktop comparison. The MCP equivalents are `rentgen_select_for_compare` and `rentgen_compare_with_selected`. For MCP runs, supply the matching completed `runId` to guard against a changed editor selection. For a desktop run, omit it to use the displayed results.
+
+Preparation returns `state: "prepared"`. If either suite is blocked, report the environment and blocked step. A successful comparison returns `state: "compared"`. The comparison reply contains the total and paginated findings from the desktop **Potential Bugs** tab. Each entry describes a change such as a different HTTP status or a field appearing, disappearing or changing type. For chat, use the returned `displayMarkdown` from offset zero and append later pages with a newline until `nextOffset` is null. It uses the desktop language, comparison title, Potential Bugs heading, and Name and Description columns. A completed comparison with no findings displays the same empty-state message as the desktop. Full response diffs remain available in the desktop view. A total of zero means the Potential Bugs comparison found no issues in that pair.
+
 ## Try it
 
 > Use Rentgen MCP. Send the open request exactly once. Tell me the HTTP status, duration and warnings. Do not retry or run tests.

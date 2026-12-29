@@ -1,5 +1,5 @@
 import type { Command, Input, Reply, ToolName } from 'shared/mcp';
-import { HttpResponse } from 'shared/types/http';
+import { HttpRequest, HttpResponse } from 'shared/types/http';
 import { connectWebSocket, disconnectWebSocket, sendWebSocketMessage } from 'src/api/network';
 import { cancelRequestRun, runRequest } from 'src/services/collectionRunner';
 import { abortRequest, sendEditorRequest } from 'src/services/sendEditorRequest';
@@ -19,6 +19,7 @@ import {
   importCollection,
   listCollection,
   moveItem,
+  prepareRegression,
   updateRequest,
 } from './collection';
 import {
@@ -44,6 +45,8 @@ import {
 import {
   activeRunId,
   cancelRun,
+  selectForCompare,
+  compareWithSelected,
   exportReport,
   getRun,
   getTestResults,
@@ -53,7 +56,7 @@ import {
   startFolder,
   startTests,
 } from './runs';
-import { baselineEnvironments, getMappingReview } from './mappingReview';
+import { baselineEnvironments, baselineUrls, getMappingReview } from './mappingReview';
 
 const { getState, dispatch } = store;
 const readOnly = new Set<ToolName>([
@@ -117,7 +120,14 @@ function responseBody(response: HttpResponse, offset = 0) {
 async function send({ requestId, environmentId, includeBody }: Input<'send_request'>, signal: AbortSignal) {
   const id = requestId ?? getState().collection.selectedRequestId;
   const env = environment(environmentId);
-  const options = { environment: env, validate: validateHttp };
+  let sentUrl: string | undefined;
+  const options = {
+    environment: env,
+    validate(request: HttpRequest) {
+      validateHttp(request);
+      sentUrl = request.url;
+    },
+  };
   if (requestId) saved(requestId);
   const abort = () => (requestId ? cancelRequestRun(requestId) : abortRequest());
   signal.addEventListener('abort', abort, { once: true });
@@ -132,6 +142,7 @@ async function send({ requestId, environmentId, includeBody }: Input<'send_reque
     }
     check(response, 'No HTTP response. Check URL, environment and local file restrictions.');
     baselineEnvironments.set(response, env?.id ?? null);
+    if (sentUrl) baselineUrls.set(response, sentUrl);
     const result = id && getState().collectionRun.results[id];
     return {
       requestId: id,
@@ -217,6 +228,12 @@ async function execute(command: Command, signal: AbortSignal): Promise<Record<st
       );
     case 'update_request':
       return updateRequest(args);
+    case 'prepare_regression':
+      return prepareRegression(args);
+    case 'select_for_compare':
+      return selectForCompare(args);
+    case 'compare_with_selected':
+      return compareWithSelected(args);
     case 'import_collection':
       return importCollection(args, signal);
     case 'export_collection':

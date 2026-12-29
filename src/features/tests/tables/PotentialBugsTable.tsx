@@ -1,15 +1,10 @@
 import { memo, useMemo } from 'react';
 import DataTable, { ExpanderComponentProps, TableColumn, TableProps, TableStyles } from 'react-data-table-component';
 import { useTranslation } from 'react-i18next';
-import { HttpResponse } from 'shared/types/http';
+import type { PotentialBug } from 'src/services/testComparison';
 import { JsonDiffViewer } from 'src/components/viewers/JsonDiffViewer';
 
-export interface PotentialBug {
-  name: string;
-  issue: string;
-  originalResponse: HttpResponse | null;
-  modifiedResponse: HttpResponse | null;
-}
+export type { PotentialBug };
 
 // Static: defined once instead of a new object on every render (the table would recompute its styles each time)
 const TABLE_STYLES: TableStyles = {

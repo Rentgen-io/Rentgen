@@ -62,7 +62,7 @@ export function getMappingReview(requestId?: string | null) {
   const { request, body, query, response } = context;
   const id = context.requestId ?? 'editor';
   const payload = buildRequestBody(request.body ?? {});
-  const queryValues = extractQueryParameters(request.url);
+  const queryValues = extractQueryParameters((response && baselineUrls.get(response)) ?? request.url);
   const baselineSucceeded = isSuccessStatus(extractStatusCode(response ?? null));
   const fields = (['body', 'query'] as const).flatMap((location) =>
     Object.entries(location === 'body' ? body : query).map(([path, current]) => {
@@ -126,3 +126,6 @@ export function markMappingsReviewed(
 
 // Responses received through a different environment cannot establish a test baseline for the selected one.
 export const baselineEnvironments = new WeakMap<HttpResponse, string | null>();
+
+// The URL actually sent may come entirely from the selected environment.
+export const baselineUrls = new WeakMap<HttpResponse, string>();

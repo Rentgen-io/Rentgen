@@ -225,6 +225,21 @@ export const tools = {
     'network',
   ),
   run_ai_test: tool('Run one previously generated AI test by exact name after review.', { ...target, name }, 'network'),
+  prepare_regression: tool(
+    'Prepare two cURLs for A/B regression in a new folder. Store per-environment URLs and authentication locally and reuse a request template where possible. Returns the environment and request IDs for both sides. Sends no requests.',
+    { baselineCurl: z.string().min(1).max(200000), comparisonCurl: z.string().min(1).max(200000) },
+    'write',
+  ),
+  select_for_compare: tool(
+    'Select the completed test results currently open in Rentgen as the comparison baseline. Pass the completed runId when available. Sends no requests.',
+    { runId: id.optional() },
+    'write',
+  ),
+  compare_with_selected: tool(
+    'Compare the current completed results with the selected baseline, open the desktop comparison and return its paginated Potential Bugs findings and UI-formatted displayMarkdown. Start at offset 0; append subsequent pages with a newline. Pass the completed candidate runId when available. Sends no requests.',
+    { runId: id.optional(), ...page },
+    'write',
+  ),
   get_run: tool(
     'Poll runId for progress, completed test suite counts by status and paginated findings. Set failuresOnly to omit passing and informational rows.',
     { runId: id, failuresOnly: z.boolean().optional(), ...page },
