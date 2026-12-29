@@ -1,5 +1,8 @@
 const ptBR = {
   mcp: {
+    affectedChecks: 'Verificações afetadas',
+    reviewAction: 'O que verificar ou corrigir',
+    noActionableFindings: 'Nenhum defeito que exija ação foi identificado nesta execução.',
     agent: 'Agente',
     localClients: 'Conecte um agente de desktop ou CLI neste computador.',
     fileSetup: 'Adicione a configuração a este arquivo e reinicie o agente.',

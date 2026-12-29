@@ -1,5 +1,8 @@
 const ja = {
   mcp: {
+    affectedChecks: '該当するチェック数',
+    reviewAction: '確認・修正する点',
+    noActionableFindings: '今回の実行では対応が必要な不具合は特定されませんでした。',
     agent: 'エージェント',
     localClients: 'このコンピューターのデスクトップまたは CLI エージェントを接続します。',
     fileSetup: 'この設定ファイルに追加し、エージェントを再起動してください。',

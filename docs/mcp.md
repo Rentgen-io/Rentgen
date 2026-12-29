@@ -81,6 +81,14 @@ The agent polls the returned `runId` and summarizes the engine's results in chat
 
 The client controls approvals. If it blocks a step, the agent reports where it stopped. The saved request and scenario are preserved unless the user asks for changes.
 
+## Generate & Run chat report
+
+A completed test job links to `rentgen_review_run`. The first call returns candidate groups from the entire run, with counts and up to three short field input examples. The response also includes the recorded Security Tests and Performance Insights checks across all statuses. A passing ping can explain how to interpret a slow API response. Manual checks represent pending coverage. Read all pages using `nextOffset`. Group IDs are local to the supplied `runId`.
+
+The agent supplies a short `securitySummary` and `performanceSummary` even when there are no candidate groups. The performance guidance uses Rentgen’s classifications for ping, median response time and estimated network share. High network latency calls for checking the connection and repeating near the test environment. A passing ping with slow sequential responses points to a controlled load test as the next measurement. An unavailable ping leaves the source of the delay open.
+
+The agent reviews the evidence and submits `review.findings` in priority order, with a title, an action and the supporting group IDs for each defect. Use `excludedGroupIds` for groups that do not warrant action. Each candidate must be accounted for once. Rentgen calculates the affected check counts and renders expected and observed behavior from the recorded results. The final chat reply uses the returned `displayMarkdown`, starting at offset zero and joining subsequent fragments with a newline. Incomplete runs have no completed defect report.
+
 ## Compare two environments
 
 Pass the two cURLs to `rentgen_prepare_regression`, baseline first. It creates a regression folder and two local Rentgen environments. The request refers to the environment's URL and header variables. The two environments share a request when its template matches. Preparation sends no traffic and returns both pairs of IDs. Credentials supplied here are saved as local Rentgen environment values.

@@ -14,6 +14,8 @@ import { requestActions } from '../src/store/slices/requestSlice';
 import { SecurityTests } from '../src/test-engine/SecurityTests';
 import { selectMainView } from '../src/store/selectors/uiSelectors';
 import i18n from '../src/i18n';
+import { groupRunEvidence, formatRunReview, suiteReviewContext } from '../src/mcp/runReview';
+import { TestStatus } from '../shared/types/testing';
 import { formatComparisonPage } from '../src/mcp/comparisonFormat';
 import { resetEditor } from '../src/services/editor';
 
@@ -361,6 +363,32 @@ test('MCP client → local HTTP server → Rentgen commands and store', async (t
     const filtered = await call('get_run', { runId: run.runId, failuresOnly: true, limit: 1 });
     assert.deepEqual(filtered.summary, tests.summary);
     assert.deepEqual(result.summary, tests.summary);
+    assert.equal(result.nextTool, 'rentgen_review_run');
+    const beforeReview = calls.length;
+    const evidence = await call('review_run', { runId: run.runId, limit: 1 });
+    assert.equal(evidence.state, 'review_required');
+    assert(evidence.suiteContext.security.length);
+    assert(evidence.suiteContext.performance.some((row: { name: string }) => row.name === 'Ping Latency'));
+    assert(evidence.nextOffset !== null);
+    const groups = [...evidence.items];
+    let offset = evidence.nextOffset;
+    while (offset !== null) {
+      const next = await call('review_run', { runId: run.runId, offset });
+      groups.push(...next.items);
+      offset = next.nextOffset;
+    }
+    const chosen = groups.filter(g => g.name === 'body.operation' && g.status === TestStatus.Fail);
+    assert(chosen.length);
+    const findings = [{ groupIds: chosen.map(g => g.id), title: 'Unsupported choices accepted', action: 'Check the enum validator.' }];
+    const suiteNotes = { securitySummary: 'Security checks reviewed.', performanceSummary: 'Performance checks reviewed.' };
+    await call('review_run', { runId: run.runId, review: { ...suiteNotes, findings } }, true);
+    const reviewed = await call('review_run', { runId: run.runId, review: {
+      ...suiteNotes, findings, excludedGroupIds: groups.filter(g => !chosen.includes(g)).map(g => g.id),
+    } });
+    assert.equal(reviewed.state, 'reviewed');
+    assert.equal(reviewed.total, 1);
+    assert.match(reviewed.displayMarkdown, /Unsupported choices accepted/);
+    assert.equal(calls.length, beforeReview);
 
     // Editing mappings through the UI invalidates the previous review.
     store.dispatch(
@@ -477,4 +505,61 @@ test('comparison chat uses the desktop locale and preserves literal issue text',
   } finally {
     await i18n.changeLanguage(language);
   }
+});
+
+test('review interprets recorded timing checks together, including passing and unavailable ping', () => {
+  const check = (name: string, status: TestStatus, actual: string) => ({
+    name, status, actual, expected: '', request: null, response: null,
+  });
+  const slow = check('Median Response Time', TestStatus.Warning, '740 ms');
+  const ping = check('Ping Latency', TestStatus.Pass, '12 ms (high latency 0/5)');
+  const context = (...tests: typeof slow[]) => suiteReviewContext([{ name: 'Performance Insights', tests }]);
+  assert.match(context(slow, ping).timingAdvice, /controlled load test/);
+  assert.equal(context(slow, ping).performance[1].actual, ping.actual);
+  assert.match(context(slow, { ...ping, status: TestStatus.Fail }).timingAdvice, /same region/);
+  assert.match(context(slow, ping, check('Network Share Calculation', TestStatus.Warning, '45%')).timingAdvice, /same region/);
+  assert.match(context(slow, { ...ping, status: TestStatus.Bug }).timingAdvice, /No usable ping/);
+  assert.match(context(slow).timingAdvice, /No usable ping/);
+  assert.doesNotMatch(context(ping, { ...slow, status: TestStatus.Pass }).timingAdvice, /load test/);
+  assert.deepEqual(context().security, []);
+  assert.match(context().timingAdvice, /No performance results/);
+});
+
+test('run review groups repeated evidence and counts only the checks cited for each defect', () => {
+  const row = { suite: 'Data-Driven Tests', name: 'body.quantity', expected: '4xx', actual: '200', status: TestStatus.Fail };
+  const rows = [
+    { ...row, value: 'bad' }, { ...row, value: 'other' }, { ...row, value: null },
+    { ...row, actual: '500', value: 'bad' }, { ...row, name: 'body.password', value: 'fixture-secret' },
+    { ...row, status: TestStatus.Warning }, { ...row, status: TestStatus.Manual },
+    { ...row, status: TestStatus.Pass }, { ...row, status: TestStatus.Info },
+  ];
+  const groups = groupRunEvidence(rows);
+  assert.equal(groups.length, 5);
+  assert.equal(groups[0].count, 2);
+  assert.equal(groups[1].inputKind, 'null');
+  assert.equal(groups[2].actual, '500');
+  assert(!JSON.stringify(groups).includes('fixture-secret'));
+  const summary = [{total: 9, byStatus: {
+    [TestStatus.Fail]: 5, [TestStatus.Manual]: 1, [TestStatus.Pass]: 1, [TestStatus.Warning]: 1, [TestStatus.Info]: 1,
+  }}];
+  const findings = [
+    { groupIds: [1, 2], title: 'Invalid quantities accepted', action: 'Review validation.' },
+    { groupIds: [3], title: 'Unexpected | server error', action: 'Inspect the error handler.' },
+  ];
+  const suiteNotes = { securitySummary: 'One check needs review.', performanceSummary: 'Ping was unavailable.' };
+  const review = { ...suiteNotes, findings, excludedGroupIds: [4, 5] };
+  const full = formatRunReview(groups, summary, review, {});
+  const first = formatRunReview(groups, summary, review, { limit: 1 });
+  const second = formatRunReview(groups, summary, review, { offset: 1, limit: 1 });
+  assert.equal(full.total, 2);
+  assert.equal(full.displayMarkdown, [first.displayMarkdown, second.displayMarkdown].join('\n'));
+  assert(full.displayMarkdown.includes('| 3 | Review validation.'));
+  assert(full.displayMarkdown.includes('Unexpected &#124; server error'));
+  assert.throws(() => formatRunReview(groups, summary, { ...review, excludedGroupIds: [4, 1] }, {}));
+  assert.throws(() => formatRunReview(groups, summary, { ...review, excludedGroupIds: [4, 99] }, {}));
+  const empty = formatRunReview([], [], { ...suiteNotes, findings: [] }, {});
+  assert.match(empty.displayMarkdown, /### Security Tests\s+One check needs review\./);
+  assert.match(empty.displayMarkdown, /### Performance Insights\s+Ping was unavailable\./);
+  assert.equal(empty.total, 0);
+  assert.match(empty.displayMarkdown, /No actionable defects/);
 });

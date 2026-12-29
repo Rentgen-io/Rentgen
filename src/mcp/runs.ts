@@ -28,6 +28,7 @@ import {
   getSuggestedMaskedFields,
   stopPreEvaluation,
 } from 'src/test-engine';
+import { groupRunEvidence, formatRunReview, suiteReviewContext } from './runReview';
 import { formatComparisonPage } from './comparisonFormat';
 import { findComparisonIssues } from 'src/services/testComparison';
 import { getEditorTestOptions } from 'src/services/testOptions';
@@ -65,6 +66,7 @@ type Job = {
   overview?: unknown;
   error?: string;
   mappingNotes?: string[];
+  evidence?: ReturnType<typeof groupRunEvidence>;
 };
 // Associate the immutable suite with its run without retaining another copy of test payloads.
 const comparisonRuns = new WeakMap<TestResults['dataDrivenTests'], { runId: string; response: HttpResponse | null }>();
@@ -123,8 +125,32 @@ export function getRun({ runId, failuresOnly, ...paging }: Input<'get_run'>) {
     error,
     overview,
     summary: state === 'completed' && job.report ? suiteSummary(job.report) : undefined,
+    nextTool: state === 'completed' && kind === 'tests' ? 'rentgen_review_run' : undefined,
     mappingNotes: job.mappingNotes,
     ...page(failuresOnly ? failures : rows, paging),
+  };
+}
+
+export function reviewRun({ runId, review, ...paging }: Input<'review_run'>) {
+  const job = jobs.get(runId);
+  check(
+    job?.kind === 'tests' && job.state === 'completed' && job.evidence && job.report,
+    'A completed Generate & Run job is required for a defect report.',
+  );
+  const summary = suiteSummary(job.report);
+  if (!review)
+    return {
+      runId,
+      state: 'review_required',
+      summary,
+      suiteContext: suiteReviewContext(job.report.suites),
+      ...page(job.evidence, paging),
+    };
+  return {
+    runId,
+    state: 'reviewed',
+    summary,
+    ...formatRunReview(job.evidence, summary, review, paging),
   };
 }
 
@@ -270,6 +296,9 @@ export function compareWithSelected({ runId, ...paging }: Input<'compare_with_se
 function recordTests(job: Job, results: TestResults, response: HttpResponse | null) {
   // Retain a bounded report for the agent, not a second copy of every HTTP payload.
   const report = buildReport(results, response);
+  const rows = testRows(report);
+  job.rows = rows;
+  if (job.kind === 'tests') job.evidence = groupRunEvidence(rows);
   report.suites = report.suites.map((suite) => ({
     ...suite,
     tests: suite.tests.map((test) => ({
@@ -286,7 +315,6 @@ function recordTests(job: Job, results: TestResults, response: HttpResponse | nu
   job.report = redact(report);
   comparisonRuns.set(results.dataDrivenTests, { runId: job.runId, response });
   job.overview = redact(results.aiOverview);
-  job.rows = testRows(buildReport(results, null));
 }
 
 export function startTests({ requestId, fields }: Input<'run_tests'>) {

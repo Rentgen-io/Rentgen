@@ -1,5 +1,8 @@
 const de = {
   mcp: {
+    affectedChecks: 'Betroffene Prüfungen',
+    reviewAction: 'Prüfen oder beheben',
+    noActionableFindings: 'In diesem Lauf wurden keine zu untersuchenden oder zu behebenden Fehler festgestellt.',
     agent: 'Agent',
     localClients: 'Verbinde einen Desktop- oder CLI-Agenten auf diesem Computer.',
     fileSetup: 'Füge die Konfiguration dieser Datei hinzu und starte den Agenten neu.',

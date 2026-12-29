@@ -1,5 +1,8 @@
 const vi = {
   mcp: {
+    affectedChecks: 'Số kiểm tra liên quan',
+    reviewAction: 'Điểm cần kiểm tra hoặc sửa',
+    noActionableFindings: 'Không xác định được lỗi cần xử lý trong lần chạy này.',
     agent: 'Tác nhân',
     localClients: 'Kết nối tác nhân máy tính hoặc CLI trên máy tính này.',
     fileSetup: 'Hợp nhất cấu hình vào tệp này rồi khởi động lại tác nhân.',

@@ -1,5 +1,8 @@
 const id = {
   mcp: {
+    affectedChecks: 'Pemeriksaan terdampak',
+    reviewAction: 'Yang perlu diperiksa atau diperbaiki',
+    noActionableFindings: 'Tidak ditemukan cacat yang perlu ditindaklanjuti dalam proses ini.',
     agent: 'Agen',
     localClients: 'Hubungkan agen desktop atau CLI di komputer ini.',
     fileSetup: 'Gabungkan konfigurasi ke file ini, lalu mulai ulang agen.',

@@ -1,5 +1,8 @@
 const en = {
   mcp: {
+    affectedChecks: 'Affected checks',
+    reviewAction: 'What to check or fix',
+    noActionableFindings: 'No actionable defects identified in this run.',
     agent: 'Agent',
     localClients: 'Connect a desktop or CLI agent on this computer.',
     fileSetup: 'Merge into this configuration file, then restart your agent.',

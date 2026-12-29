@@ -1,5 +1,8 @@
 const lt = {
   mcp: {
+    affectedChecks: 'Patikrų skaičius',
+    reviewAction: 'Ką tikrinti ar taisyti',
+    noActionableFindings: 'Šiame paleidime taisytinų ar tirtinų defektų nenustatyta.',
     agent: 'Agentas',
     localClients: 'Prijunk šiame kompiuteryje veikiantį agentą.',
     fileSetup: 'Sujunk su šiuo konfigūracijos failu ir paleisk agentą iš naujo.',

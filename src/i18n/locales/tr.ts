@@ -1,5 +1,8 @@
 const tr = {
   mcp: {
+    affectedChecks: 'Etkilenen kontroller',
+    reviewAction: 'Kontrol edilecek veya düzeltilecek konu',
+    noActionableFindings: 'Bu çalıştırmada işlem gerektiren bir kusur belirlenmedi.',
     agent: 'Ajan',
     localClients: 'Bu bilgisayarda çalışan bir masaüstü veya CLI ajanını bağlayın.',
     fileSetup: 'Yapılandırmayı bu dosyaya ekleyip ajanınızı yeniden başlatın.',

@@ -1,5 +1,8 @@
 const it = {
   mcp: {
+    affectedChecks: 'Controlli interessati',
+    reviewAction: 'Cosa verificare o correggere',
+    noActionableFindings: 'Questa esecuzione non ha evidenziato difetti su cui intervenire.',
     agent: 'Agente',
     localClients: 'Collega un agente desktop o CLI su questo computer.',
     fileSetup: 'Integra la configurazione in questo file e riavvia l’agente.',

@@ -1,9 +1,5 @@
 import i18n from 'src/i18n';
-
-function tableCell(text: string) {
-  // Keep API-controlled text literal inside a Markdown table cell.
-  return text.replace(/[&<>|\\`*_~[\]]/g, (char) => `&#${char.charCodeAt(0)};`).replace(/\r\n?|\n/g, '<br>');
-}
+import { tableCell } from './markdown';
 
 export function formatComparisonPage(rows: { name: string; issue: string }[], total: number, offset = 0) {
   const lines: string[] = [];

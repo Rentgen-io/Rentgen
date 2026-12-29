@@ -1,5 +1,8 @@
 const es = {
   mcp: {
+    affectedChecks: 'Comprobaciones afectadas',
+    reviewAction: 'Qué revisar o corregir',
+    noActionableFindings: 'No se identificaron defectos que requieran atención en esta ejecución.',
     agent: 'Agente',
     localClients: 'Conecta un agente de escritorio o CLI en este equipo.',
     fileSetup: 'Integra la configuración en este archivo y reinicia el agente.',

@@ -1,5 +1,8 @@
 const pl = {
   mcp: {
+    affectedChecks: 'Liczba sprawdzeń',
+    reviewAction: 'Co sprawdzić lub naprawić',
+    noActionableFindings: 'W tym przebiegu nie stwierdzono usterek wymagających działania.',
     agent: 'Agent',
     localClients: 'Połącz agenta aplikacji komputerowej lub CLI na tym komputerze.',
     fileSetup: 'Dodaj konfigurację do tego pliku i uruchom agenta ponownie.',

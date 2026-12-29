@@ -1,5 +1,8 @@
 const zhCN = {
   mcp: {
+    affectedChecks: '涉及的检查数',
+    reviewAction: '需要检查或修复的内容',
+    noActionableFindings: '本次运行中未发现需要处理的缺陷。',
     agent: '智能体',
     localClients: '连接此计算机上的桌面或 CLI 智能体。',
     fileSetup: '将配置合并到此文件，然后重启智能体。',

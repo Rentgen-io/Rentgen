@@ -49,6 +49,7 @@ import {
   compareWithSelected,
   exportReport,
   getRun,
+  reviewRun,
   getTestResults,
   selectTarget,
   startAi,
@@ -69,6 +70,7 @@ const readOnly = new Set<ToolName>([
   'get_test_results',
   'websocket_messages',
   'get_run',
+  'review_run',
   'export_report',
   'export_collection',
 ]);
@@ -262,6 +264,8 @@ async function execute(command: Command, signal: AbortSignal): Promise<Record<st
     case 'generate_ai_tests':
     case 'run_ai_test':
       return startAi(args, signal);
+    case 'review_run':
+      return reviewRun(args);
     case 'get_run':
       return getRun(args);
     case 'cancel_run':

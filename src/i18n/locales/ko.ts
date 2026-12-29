@@ -1,5 +1,8 @@
 const ko = {
   mcp: {
+    affectedChecks: '관련 검사 수',
+    reviewAction: '확인 또는 수정할 사항',
+    noActionableFindings: '이번 실행에서 조치가 필요한 결함은 확인되지 않았습니다.',
     agent: '에이전트',
     localClients: '이 컴퓨터의 데스크톱 또는 CLI 에이전트를 연결하세요.',
     fileSetup: '이 설정 파일에 구성을 추가한 뒤 에이전트를 다시 시작하세요.',

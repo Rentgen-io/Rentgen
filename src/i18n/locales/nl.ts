@@ -1,5 +1,8 @@
 const nl = {
   mcp: {
+    affectedChecks: 'Betrokken controles',
+    reviewAction: 'Wat controleren of herstellen',
+    noActionableFindings: 'In deze uitvoering zijn geen defecten vastgesteld die actie vereisen.',
     agent: 'Agent',
     localClients: 'Verbind een desktop- of CLI-agent op deze computer.',
     fileSetup: 'Voeg de configuratie aan dit bestand toe en herstart je agent.',

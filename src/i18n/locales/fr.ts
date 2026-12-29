@@ -1,5 +1,8 @@
 const fr = {
   mcp: {
+    affectedChecks: 'Vérifications concernées',
+    reviewAction: 'À vérifier ou à corriger',
+    noActionableFindings: 'Aucun défaut nécessitant une intervention identifié lors de cette exécution.',
     agent: 'Agent',
     localClients: 'Connectez un agent de bureau ou CLI sur cet ordinateur.',
     fileSetup: 'Ajoutez la configuration à ce fichier, puis redémarrez votre agent.',

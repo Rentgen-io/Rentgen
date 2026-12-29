@@ -244,6 +244,23 @@ export const tools = {
     'Poll runId for progress, completed test suite counts by status and paginated findings. Set failuresOnly to omit passing and informational rows.',
     { runId: id, failuresOnly: z.boolean().optional(), ...page },
   ),
+  review_run: tool(
+    'Review a completed Generate & Run job without sending requests. Read suiteContext and all evidence pages. Summarize both suites even when there are no defects. Then submit review: group IDs that support the same actionable defect, plus IDs excluded as non-actionable. The reply formats the reviewed report for chat.',
+    {
+      runId: id,
+      ...page,
+      review: z.strictObject({
+        securitySummary: z.string().trim().min(1).max(1000).describe('Explain the observed security results, their practical impact and any manual or missing coverage in plain language.'),
+        performanceSummary: z.string().trim().min(1).max(1000).describe('Explain the measured ping, median and network share when available. Apply suiteContext.timingAdvice in the user’s language.'),
+        findings: z.array(z.strictObject({
+          groupIds: z.array(z.int().positive()).min(1),
+          title: name,
+          action: z.string().trim().min(1).max(1000),
+        })),
+        excludedGroupIds: z.array(z.int().positive()).optional(),
+      }).optional(),
+    },
+  ),
   cancel_run: tool('Stop the specified active job. Already sent requests cannot be undone.', { runId: id }, 'write'),
   export_report: tool('Read a completed test report as masked text. Concatenate pages using nextOffset until null.', {
     runId: id,
